@@ -1,6 +1,11 @@
 name: 更新辉光管
 
 on:
+  push:
+    paths:
+      - config.json
+      - "assets/**"
+      - "zm1082/**"
   workflow_dispatch:
   schedule:
     - cron: "17 */6 * * *"
@@ -8,18 +13,26 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: nixie-refresh-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v6
-      - name: 读取数字并生成图片
-        run: python3 render.py "https://api.github.com/repos/AstrBotDevs/AstrBot" stargazers_count
-      - name: 只提交有变化的图片
+      - run: python3 -B -m unittest
+      - name: 按配置更新全部图片
+        id: render
+        run: python3 -B render.py
+      - name: 只提交有变化的图片，保留渲染失败状态
+        if: ${{ !cancelled() && steps.render.outcome != 'skipped' && hashFiles('output/*.svg') != '' }}
         run: |
-          git add -- nixie.svg
-          git diff --cached --quiet -- nixie.svg && exit 0
+          git add -- output/*.svg
+          git diff --cached --quiet -- output/ && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "更新辉光管读数" -- nixie.svg
+          git commit -m "更新辉光管读数" -- output/*.svg
           git push
