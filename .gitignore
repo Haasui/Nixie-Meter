@@ -1,0 +1,10 @@
+# 旧版灯管仅在本地保留
+/digits/
+
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+.DS_Store
+Thumbs.db

@@ -1,0 +1,25 @@
+name: 更新辉光管
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: 读取数字并生成图片
+        run: python3 render.py "https://api.github.com/repos/AstrBotDevs/AstrBot" stargazers_count
+      - name: 只提交有变化的图片
+        run: |
+          git add -- nixie.svg
+          git diff --cached --quiet -- nixie.svg && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "更新辉光管读数" -- nixie.svg
+          git push
